@@ -1,21 +1,27 @@
-# Secure File Upload Service — Educational Demo
+# Secure File Upload Service: hardened vs vulnerable
 
-A side-by-side comparison of **insecure vs secure** HTTP file upload 
-patterns, built for a cybersecurity course at MAHE–ISAC, Manipal.
+[![CI](https://github.com/Dolphiny-1412/Secure-File-upload-service/actions/workflows/ci.yml/badge.svg)](https://github.com/Dolphiny-1412/Secure-File-upload-service/actions/workflows/ci.yml)
 
-Two FastAPI microservices run simultaneously — one intentionally 
-vulnerable, one hardened — so you can observe real attack vectors 
-and their mitigations in action.
+A side-by-side demo of **insecure vs secure** HTTP file upload, built for a cybersecurity course at MAHE-ISAC, Manipal. Two FastAPI services run together so you can see real attack vectors and their fixes:
 
-⚠️ NOT production-ready. The vulnerable service is insecure by design.
+- **vulnerable-service**: intentionally insecure. Accepts any file, stores it under the web root, serves it directly.
+- **hardened-service**: MIME and content validation, optional ClamAV scan, size limit, randomised storage, HMAC-signed expiring download links, per-IP rate limiting and secure headers.
 
-# Secure File Upload Service (Hardened vs Vulnerable)
+Both run natively with Python or with Docker Compose. A test harness and CI check the behavior (CI is green on `main`).
 
-Two FastAPI-based HTTP services demonstrate insecure and secure file upload patterns side-by-side:
-- vulnerable-service: intentionally insecure; accepts any file, stores under webroot, serves directly.
-- hardened-service: fully mitigated; validates content and type, scans with ClamAV (optional), limits size, uses safe storage, signed downloads, rate limiting, and secure headers.
+> **Not production-ready.** The vulnerable service is insecure by design and must never be exposed to the internet. Only the hardened service is hosted publicly.
 
-Both run natively with Python or via Docker Compose. A test harness and CI verify behavior.
+**Live demo (hardened service only, free Streamlit hosting, may need a click to wake up):** https://secure-file-upload.streamlit.app/
+
+## What it shows
+
+| Vulnerable service accepts a PHP shell disguised as a JPEG | Hardened service rejects the same file (415) |
+|---|---|
+| ![vulnerable accepts](docs/screenshots/upload-vuln-accept.png) | ![hardened rejects](docs/screenshots/upload-hardened-reject.png) |
+
+| Hardened service accepts a clean image and returns a signed, expiring URL | The hosted hardened demo |
+|---|---|
+| ![hardened accepts](docs/screenshots/upload-hardened-success.png) | ![live hardened](docs/screenshots/upload-live-hardened.png) |
 
 ## Quickstart (Native)
 
@@ -23,8 +29,8 @@ Prereqs: Python 3.10+, Git. Optional: ClamAV for virus scanning.
 
 1) Clone and configure:
 ```bash
-git clone https://github.com/your-org/secure-file-upload-demo.git
-cd secure-file-upload-demo
+git clone https://github.com/Dolphiny-1412/Secure-File-upload-service.git
+cd Secure-File-upload-service
 cp .env.example .env
 # Generate a strong secret:
 python -c "import secrets; print(secrets.token_urlsafe(32))"
