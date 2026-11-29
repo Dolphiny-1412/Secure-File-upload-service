@@ -15,6 +15,26 @@ load_dotenv()
 BASE = os.environ.get("HARD_BASE_URL", "http://localhost:8000")
 SECRET = os.environ.get("SECRET_KEY", "change-me")
 
+
+def test_verify_token_handles_dot_byte_in_signature():
+    """Regression: a raw HMAC can contain b'.'; verify must split by length, not content."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from app.security import verify_token
+
+    for i in range(1000):
+        secret = f"dot-secret-{i}"
+        msg = json.dumps({"file_id": "f", "exp": int(time.time()) + 60},
+                         separators=(",", ":")).encode()
+        sig = hmac.new(secret.encode(), msg, hashlib.sha256).digest()
+        if b"." in sig:
+            token = base64.urlsafe_b64encode(msg + b"." + sig).decode().rstrip("=")
+            assert verify_token(token, secret)["file_id"] == "f"
+            return
+    raise AssertionError("could not find a test secret whose signature contains b'.'")
+
 _MINIMAL_PDF = """%PDF-1.4
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>

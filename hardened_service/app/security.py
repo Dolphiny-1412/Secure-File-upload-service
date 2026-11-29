@@ -26,10 +26,11 @@ def sign_token(secret: str, file_id: str, exp_seconds: int) -> str:
 
 def verify_token(token: str, secret: str) -> Dict:
     raw = _b64u_decode(token)
-    try:
-        msg, sig = raw.rsplit(b".", 1)
-    except ValueError:
+    # Token layout: msg + b"." + sig, where sig is always a 32-byte HMAC-SHA256.
+    # Split by length, not by the "." byte: the signature itself may contain it.
+    if len(raw) < 34 or raw[-33:-32] != b".":
         raise ValueError("invalid token")
+    msg, sig = raw[:-33], raw[-32:]
     expected = hmac.new(secret.encode(), msg, hashlib.sha256).digest()
     if not hmac.compare_digest(sig, expected):
         raise ValueError("invalid token")
