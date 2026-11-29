@@ -71,6 +71,22 @@ if st.button("Upload"):
             st.error(f"Rejected with HTTP {r.status_code}")
         st.code(r.text)
 
+st.caption("No file handy?")
+if st.button("⚡ Try a demo file"):
+    demo = Path(__file__).resolve().parent / "assets" / "demo_sample.png"
+    if not demo.exists():
+        st.warning("Demo file is not bundled in this deployment.")
+    else:
+        r = requests.post(f"{HARD}/upload",
+                          files={"file": (demo.name, demo.read_bytes(), "image/png")},
+                          data={"uploader_id": ""}, timeout=60)
+        if r.status_code == 200:
+            st.session_state["last_file_id"] = r.json().get("id")
+            st.success(f"Accepted. File id: {st.session_state['last_file_id']}")
+        else:
+            st.error(f"Rejected with HTTP {r.status_code}")
+        st.code(r.text)
+
 st.divider()
 st.subheader("Signed download link")
 fid = st.text_input("File ID", value=st.session_state.get("last_file_id", ""))
