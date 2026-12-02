@@ -19,30 +19,40 @@ import requests
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 8765
-HARD = f"http://127.0.0.1:{PORT}"
+
+
+def _free_port() -> int:
+    # A fixed port can still be held by a backend left over from a previous app run
+    # (after a redeploy or wake-up). That old backend has a different secret, so every
+    # signed download link was rejected with 403. Use a fresh free port per start.
+    import socket
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
 
 
 @st.cache_resource
 def start_backend():
+    port = _free_port()
     secret = secrets.token_hex(32)
     env = dict(os.environ, SECRET_KEY=secret, MAX_UPLOAD_SIZE=str(2 * 1024 * 1024),
                CLAMD_HOST="", RATE_LIMIT_REQUESTS="10", RATE_LIMIT_WINDOW_SECONDS="60")
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "hardened_service.app.main:app",
-         "--host", "127.0.0.1", "--port", str(PORT)],
+         "--host", "127.0.0.1", "--port", str(port)],
         cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     for _ in range(60):
         try:
-            if requests.get(f"{HARD}/docs", timeout=1).status_code == 200:
+            if requests.get(f"http://127.0.0.1:{port}/docs", timeout=1).status_code == 200:
                 break
         except Exception:
             time.sleep(0.5)
-    return secret, proc
+    return secret, proc, port
 
 
-SECRET, _proc = start_backend()
+SECRET, _proc, PORT = start_backend()
+HARD = f"http://127.0.0.1:{PORT}"
 
 st.set_page_config(page_title="Secure File Upload Service", page_icon="🛡️", layout="centered")
 st.title("Secure File Upload Service (hardened)")
